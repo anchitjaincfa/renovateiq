@@ -52,6 +52,7 @@ jobs:
           fi
           test -s lib/sample.ts
           test -s tests/analysis.test.ts
+          test -s tests/fixtures/sample-analysis.golden.json
 
       - name: Lint
         run: npm run lint
