@@ -1,49 +1,47 @@
 # RenovateIQ Architecture
 
-## Decision
+## Decision and stack
 
-Use a zero-secret, privacy-first Next.js App Router application. Review and quote files are processed entirely in the browser and never uploaded. This supports a functional MVP without a database, account system, or AI key.
+RenovateIQ is a zero-secret, privacy-first Next.js App Router application. Review and quote files are processed entirely in the browser. The stack is TypeScript, React, Tailwind CSS, Papa Parse, Zod, Recharts, Vitest, Playwright, GitHub Actions on Node 22, and Vercel Git deployments.
 
-## Stack
-
-- Next.js and React with TypeScript
-- Tailwind CSS
-- Papa Parse for CSV parsing and Zod for validation
-- Recharts for impact-versus-cost visualization
-- Vitest for deterministic analysis tests
-- Playwright for end-to-end tests
-- GitHub Actions on Node 22 for remote installs, tests, and builds
-- Vercel Git integration for previews and production
-
-## Boundaries
-
-Browser UI -> CSV parser/validator -> deterministic classifier -> scoring engine -> budget allocator -> dashboard/export.
-
-All domain functions are pure and accept typed arrays. No request crosses a network boundary during analysis.
+Browser UI -> CSV parser/validator -> deterministic classifier -> scoring engine -> budget allocator -> dashboard/export. Domain functions are pure and accept typed arrays. No analysis request crosses a network boundary.
 
 ## Modules
 
-- app/: layouts, dashboard, methodology, print view.
-- components/: shell, metrics, ranking board, evidence drawer, import wizard, charts, budget controls.
+- app/: layout, dashboard, methodology, and print view.
+- components/: shell, metrics, ranking board, evidence drawer, import wizard, chart, and budget controls.
 - lib/domain/: canonical types.
-- lib/analysis/: taxonomy, classification, scoring, budget allocation.
-- lib/import/: review and quote parsing.
-- lib/storage/: versioned localStorage workspace.
-- lib/sample/: synthetic fixtures.
-- tests/: unit and browser flows.
+- lib/analysis/: taxonomy, classification, scoring, and allocation.
+- lib/import/: parsers and row validation.
+- lib/storage/: versioned browser workspace.
+- lib/sample/: committed synthetic fixtures and exact golden output.
+- tests/: unit, golden, and browser flows.
+
+The scoring engine precedes the final dashboard. The dashboard always consumes engine output; no result is hard-coded separately.
 
 ## Security and privacy
 
-No guest data leaves the browser. Imported text is rendered safely. File size and row limits prevent browser exhaustion. Guest names are not required or displayed. Browser persistence is disclosed and resettable. The app does not represent financial, safety, legal, or engineering outcomes as certainty.
+No guest data leaves the browser. Imported text is rendered as text, file limits are enforced, guest names are not required, and browser persistence is disclosed and resettable. A Playwright network test asserts there are no POST requests or cross-origin requests during import/analysis. CI includes a tripwire that fails if App Router API route files or server actions appear without an explicit architecture review.
 
-## Delivery gates
+## Remote-only delivery
 
-Each milestone uses a remote branch and pull request. GitHub Actions runs lint, typecheck, unit tests, and production build. Claude reviews the GitHub diff before merge. Vercel deploys only Git commits; no local checkout or build is used.
+Each milestone uses a remote GitHub branch and pull request. No project checkout, dependency install, test, or build runs on the user's computer. GitHub Actions performs:
 
-1. Product and architecture specifications.
-2. Application shell and seeded dashboard.
-3. Deterministic classifier, scoring engine, and fixtures.
-4. Import validation and analysis workflow.
-5. Budget planning, evidence, print, and export.
-6. Accessibility, responsive polish, and full test suite.
-7. Final Claude audit and Vercel deployment.
+1. npm ci
+2. lint and typecheck
+3. Vitest unit and byte-for-byte golden fixture tests
+4. next build
+5. Playwright browser install
+6. production server smoke tests at desktop and 375px, keyboard flow, export/print, network assertions, and console-error assertions
+
+Vercel deploys Git commits. Claude reviews every remote diff before merge. Private-repository branch protection is unavailable on the current plan, so these gates are enforced procedurally and recorded in docs/review-log.md.
+
+## Milestones
+
+1. Product and architecture specification.
+2. Deterministic taxonomy, scoring engine, committed fixtures, and golden tests.
+3. Application shell and engine-backed dashboard.
+4. CSV import validation and analysis workflow.
+5. Budget planner, evidence, print, and export.
+6. Accessibility, responsive polish, and end-to-end suite.
+7. Final Claude audit, Vercel production deployment, and deployed smoke test.
