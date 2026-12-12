@@ -103,6 +103,43 @@ test("valid review and quote CSVs are analyzed without leaving the browser", asy
   expect(browserErrors).toEqual([]);
 });
 
+test("mixed valid and invalid review rows import safely with visible row reasons", async ({ page, baseURL }) => {
+  const browserErrors = captureBrowserErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /import data/i }).click();
+
+  const mixedCsv = [
+    "review_id,review_date,rating,rating_scale,review_text,source",
+    'MIX-1,2026-12-01,2,5,"The shower never got hot.",Google',
+    'MIX-2,2026-02-30,2,5,"There was no hot water.",TripAdvisor',
+    'MIX-3,2026-11-15,6,5,"The water was cold.",Booking',
+    'MIX-4,2026-10-10,2,5,"The shower went cold.",Google',
+  ].join("\\n");
+
+  await page.getByLabel(/guest reviews csv/i).setInputFiles({
+    name: "mixed-import.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(mixedCsv),
+  });
+
+  const forbiddenRequests = watchImportNetwork(page, baseURL);
+  await page.getByRole("button", { name: /analyze files/i }).click();
+
+  await expect(page.getByRole("status")).toContainText(
+    "Imported 2 reviews and 0 quotes locally. 2 rejected rows are listed below.",
+  );
+  const rejected = page.getByLabel("Rejected CSV rows");
+  await expect(rejected).toContainText("reviews row 3: review_date must be a real YYYY-MM-DD date");
+  await expect(rejected).toContainText("reviews row 4: rating must be greater than 0 and at most 5");
+
+  await page.getByRole("button", { name: /close import/i }).click();
+  await expect(page.getByRole("heading", { name: "mixed-import" })).toBeVisible();
+  expect(await page.getByTestId("recommendation-card").count()).toBeGreaterThanOrEqual(1);
+
+  expect(forbiddenRequests).toEqual([]);
+  expect(browserErrors).toEqual([]);
+});
+
 test("invalid date and rating rows show an actionable error without losing the app", async ({ page }) => {
   const browserErrors = captureBrowserErrors(page);
   await page.goto("/");
