@@ -43,7 +43,7 @@ test("sample dashboard is explainable, private, and exportable", async ({ page, 
   await page.keyboard.press("Escape");
   await expect(evidence).toBeHidden();
 
-  const budget = page.getByRole("spinbutton", { name: /renovation budget/i });
+  const budget = page.getByRole("slider", { name: /renovation budget/i });
   await budget.fill("20000");
   await budget.press("Enter");
   await expect(page.getByTestId("planned-spend")).toContainText("$18,000");
@@ -68,7 +68,7 @@ test("mobile layout keeps the main decision flow usable", async ({ page }) => {
   await expect(page.getByRole("button", { name: /import data/i })).toBeVisible();
 
   const firstRecommendation = page.getByTestId("recommendation-card").first();
-  await firstRecommendation.getByRole("button", { name: /view evidence/i }).click();
+  await firstRecommendation.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(browserErrors).toEqual([]);
