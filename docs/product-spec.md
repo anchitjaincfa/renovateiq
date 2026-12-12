@@ -26,13 +26,13 @@ Review CSV fields:
 
 Quote CSV fields:
 
-- Required: quote_id, issue_category, project_name, estimated_cost.
+- Required: quote_id, issue_key, project_name, estimated_cost. issue_key must be a canonical category:topic key from the detected analysis or template.
 - Optional: vendor, low_estimate, high_estimate, notes, quoted_date.
 - Currency is USD. estimated_cost accepts a number or a dollar-formatted value.
 - Multiple quotes may map to one category; the user selects the active quote. The lowest valid current quote is preselected and clearly labeled, never silently treated as best.
 - Duplicate quote_id rows use the first valid row and report later rows. Costs must be finite and greater than zero.
 - A new import replaces the current workspace only after validation and confirmation; it never silently appends.
-- Quotes for unknown, operational, or safety categories are rejected from automated funding and reported.
+- Quotes for unknown, operational, or safety issue keys are rejected from automated funding and reported. A quote attaches to exactly one issue key, so one project can never be funded twice.
 - low_estimate and high_estimate are display-only in the MVP. Budgeting uses estimated_cost.
 - A downloadable template and synthetic sample are bundled.
 
@@ -66,7 +66,7 @@ All component scores are 0-100. The reference date is the newest valid review_da
 
 Property setup requires roomCount as a positive integer before analysis.
 
-For a review matching N capex issues, each capex issue receives weight 1/N. Safety and operational matches each receive an unsplit weight of 1 because they are displayed in separate lanes. weightedReviewShare is the sum of an issue's per-review weights divided by all valid imported reviews, including positive/no-complaint reviews.
+For a review matching N capex issue keys, each issue receives weight 1/N. Safety and operational matches each receive an unsplit weight of 1 because they are displayed in separate lanes. weightedReviewShare is the sum of an issue's per-review weights divided by all valid imported reviews, including positive/no-complaint reviews.
 
 - frequency = min(100, 100 * weightedReviewShare / 0.12).
 - severity = the mean across contributing reviews of that review's highest phrase weight for this issue, where mild=40, material=70, stay-failure=90, safety=100.
@@ -79,17 +79,17 @@ For a review matching N capex issues, each capex issue receives weight 1/N. Safe
 
 Every component and final score is rounded to two decimal places with JavaScript Math.round((value + Number.EPSILON) * 100) / 100 before serialization. Golden fixtures use those serialized numbers.
 
-Non-safety issues with fewer than 3 distinct reviews are capped at 44. Stable sort order is: safety pinned first, then priorityScore descending, distinct review count descending, then issue key ascending. Each detected issue has a unique key of category key plus canonical topic key, for example common-areas:hallway-noise and flooring:lobby-carpet; a phrase belongs to exactly one canonical topic to avoid ambiguous double classification.
+Non-safety issues with fewer than 3 distinct reviews are capped at 44. Stable sort order and action thresholds use the rounded priorityScore: safety pinned first, then priorityScore descending, distinct review count descending, then issue key ascending. Each detected issue has a unique key of category key plus canonical topic key, for example common-areas:hallway-noise and flooring:lobby-carpet; a phrase belongs to exactly one canonical topic to avoid ambiguous double classification.
 
-Confidence bands: High >=75, Medium 50-74, Low <50.
+Confidence bands use rounded confidence: High >=75, Medium >=50 and <75, Low <50.
 
 Actions are mutually exclusive and evaluated in this order:
 
 - Review manually: any safety/accessibility signal. Pinned above ranked work, excluded from automated budget, and never shown as Can wait.
 - Operational follow-up: every operational issue regardless of score. It is excluded from quote prompts and automated funding.
 - Fix first: capex priorityScore >=65 with a current active quote.
-- Get quote: capex priorityScore >=45 with no active quote or only stale quotes.
-- Plan next: capex priorityScore 45-64 with a current active quote.
+- Get quote: capex priorityScore >=45 with no current chosen quote, including when the chosen quote is stale even if another current quote exists.
+- Plan next: capex priorityScore >=45 and <65 with a current chosen quote.
 - Can wait: capex priorityScore <45.
 
 A quote is current when quoted_date is present and no more than 180 days older than the dataset reference date. A missing quoted_date is stale. Stale quotes remain visible but are never used for allocation.
