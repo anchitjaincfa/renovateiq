@@ -4,29 +4,7 @@ import Papa from "papaparse";
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 import { analyzeRenovations } from "@/lib/analysis";
 import { sampleProperty, sampleQuotes, sampleReviews } from "@/lib/sample";
-
-type Review = {
-  id: string;
-  date: string;
-  rating: number;
-  ratingScale?: number;
-  text: string;
-  source?: string;
-  roomType?: string;
-  stayType?: string;
-};
-
-type Quote = {
-  id: string;
-  issueKey: string;
-  projectName: string;
-  estimatedCost: number;
-  quotedDate?: string;
-  vendor?: string;
-  lowEstimate?: number;
-  highEstimate?: number;
-  notes?: string;
-};
+import type { Quote, Review } from "@/lib/types";
 
 type Issue = ReturnType<typeof analyzeRenovations>["issues"][number];
 
@@ -75,7 +53,7 @@ function parseCsv<T extends Record<string, string>>(file: File) {
 }
 
 export default function Home() {
-  const [budget, setBudget] = useState(sampleProperty.budget);
+  const [budget, setBudget] = useState<number>(sampleProperty.budget);
   const [reviews, setReviews] = useState<Review[]>(sampleReviews);
   const [quotes, setQuotes] = useState<Quote[]>(sampleQuotes);
   const [selected, setSelected] = useState<Issue | null>(null);
@@ -84,7 +62,7 @@ export default function Home() {
   const [quoteFile, setQuoteFile] = useState<File | null>(null);
   const [importStatus, setImportStatus] = useState("");
   const [importError, setImportError] = useState("");
-  const [propertyName, setPropertyName] = useState(sampleProperty.name);
+  const [propertyName, setPropertyName] = useState<string>(sampleProperty.name);
 
   const analysis = useMemo(
     () =>
@@ -360,8 +338,8 @@ export default function Home() {
           <article className="panel health">
             <div className="section-head"><div><span className="eyebrow">Data health</span><h2>Transparent inputs</h2></div><strong>{analysis.rejectedQuoteIds.length ? "Check" : "Good"}</strong></div>
             <ul>
-              <li><b></b><span><strong>Deterministic analysis</strong><small>No model or API decides the ranking</small></span></li>
-              <li><b></b><span><strong>Review evidence retained</strong><small>Every score traces to source text</small></span></li>
+              <li><b>^S</b><span><strong>Deterministic analysis</strong><small>No model or API decides the ranking</small></span></li>
+              <li><b>^S</b><span><strong>Review evidence retained</strong><small>Every score traces to source text</small></span></li>
               <li><b className="attention">!</b><span><strong>{capitalIssues.filter((issue) => !issue.selectedQuote).length} quote gaps</strong><small>Unquoted work is never auto-funded</small></span></li>
             </ul>
           </article>
@@ -385,7 +363,7 @@ export default function Home() {
             </div>
             <h3>Representative evidence</h3>
             {selectedReviews.length ? selectedReviews.map((review) => (
-              <blockquote key={review.id}><p>{review.text}</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
+              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
             )) : <p className="empty">No review excerpt is available for this signal.</p>}
             <div className="quote-box"><span>Active contractor quote</span><strong>{selected.selectedQuote ? currency.format(selected.selectedQuote.estimatedCost) : "No quote attached"}</strong></div>
           </section>
