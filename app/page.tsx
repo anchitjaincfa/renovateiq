@@ -158,8 +158,18 @@ export default function Home() {
       }
 
       const rejected: RejectedRow[] = [];
+      const reviewParseErrors = new Map<number, string>();
+      parsedReviews.errors.forEach((error) => {
+        if (typeof error.row === "number") reviewParseErrors.set(error.row, error.message);
+        else rejected.push({ file: "reviews", row: 1, reason: error.message });
+      });
       const nextReviews: Review[] = parsedReviews.data.flatMap((row, index): Review[] => {
         const rowNumber = index + 2;
+        const parserError = reviewParseErrors.get(index);
+        if (parserError) {
+          rejected.push({ file: "reviews", row: rowNumber, reason: parserError });
+          return [];
+        }
         const id = row.review_id?.trim() ?? "";
         const date = row.review_date?.trim() ?? "";
         const text = row.review_text?.trim() ?? "";
@@ -207,8 +217,18 @@ export default function Home() {
           return;
         }
 
+        const quoteParseErrors = new Map<number, string>();
+        parsedQuotes.errors.forEach((error) => {
+          if (typeof error.row === "number") quoteParseErrors.set(error.row, error.message);
+          else rejected.push({ file: "quotes", row: 1, reason: error.message });
+        });
         nextQuotes = parsedQuotes.data.flatMap((row, index): Quote[] => {
           const rowNumber = index + 2;
+          const parserError = quoteParseErrors.get(index);
+          if (parserError) {
+            rejected.push({ file: "quotes", row: rowNumber, reason: parserError });
+            return [];
+          }
           const id = row.quote_id?.trim() ?? "";
           const issueKey = row.issue_key?.trim() ?? "";
           const projectName = row.project_name?.trim() ?? "";
