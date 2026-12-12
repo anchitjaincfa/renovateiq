@@ -29,7 +29,7 @@ Quote CSV fields:
 - Required: quote_id, issue_key, project_name, estimated_cost. issue_key must be a canonical category:topic key from the detected analysis or template.
 - Optional: vendor, low_estimate, high_estimate, notes, quoted_date.
 - Currency is USD. estimated_cost accepts a number or a dollar-formatted value.
-- Multiple quotes may map to one category; the user selects the active quote. The lowest valid current quote is preselected and clearly labeled, never silently treated as best.
+- Multiple quotes may map to one issue key; the user selects the active quote for that issue. The lowest valid current quote is preselected and clearly labeled, never silently treated as best.
 - Duplicate quote_id rows use the first valid row and report later rows. Costs must be finite and greater than zero.
 - A new import replaces the current workspace only after validation and confirmation; it never silently appends.
 - Quotes for unknown, operational, or safety issue keys are rejected from automated funding and reported. A quote attaches to exactly one issue key, so one project can never be funded twice.
@@ -58,7 +58,7 @@ Limits: 5 MB and 5,000 rows per file. Valid rows continue when other rows fail.
 | food-service | operational | breakfast quality, menu, wait time | never funded |
 | pricing-policy | operational | resort fee, refund, deposit | never funded |
 
-A review can contribute to multiple issues, but each issue counts at most once per review. For category share, a review's weight is split equally across its matched capex categories; displayed mention counts remain distinct whole-review counts. Positive and negated mentions do not count as complaints.
+A review can contribute to multiple issues, but each issue counts at most once per review. For category share, a review's weight is split equally across its matched capex issue keys; displayed mention counts remain distinct whole-review counts. Positive and negated mentions do not count as complaints.
 
 ## Deterministic scoring contract
 
