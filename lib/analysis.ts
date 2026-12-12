@@ -23,9 +23,7 @@ const RULES=new Map(TAXONOMY.map(r=>[r.key,r]));
 const round=(v:number)=>Math.round((v+Number.EPSILON)*100)/100;
 const date=(v:string)=>{const n=Date.parse(v+"T00:00:00.000Z");if(!Number.isFinite(n))throw new Error("Invalid ISO date: "+v);return n};
 const rating=(r:Review)=>r.rating/(r.ratingScale||5)*5;
-function negated(text:string,index:number){return /\b(no|not|never|without|wasn't|wasnt|isn't|isnt|didn't|didnt)\b(?:\W+\w+){0,3}\W*$/.test(text.slice(Math.max(0,index-34),index).trim())}
-function positive(text:string,index:number,len:number){return /\b(great|excellent|perfect|reliable|strong|worked well|no issue|no problem)\b/.test(text.slice(Math.max(0,index-24),index+len+24))}
-export function classifyReview(review:Review):ReviewMatch[]{const text=review.text.toLowerCase(),out:ReviewMatch[]=[];for(const rule of TAXONOMY){let severity=0;for(const p of rule.phrases){const i=text.indexOf(p.text);if(i<0||negated(text,i)||(rule.lane!=="safety"&&positive(text,i,p.text.length)))continue;severity=Math.max(severity,p.severity)}if(severity)out.push({reviewId:review.id,issueKey:rule.key,severity})}return out}
+export function classifyReview(review:Review):ReviewMatch[]{const text=review.text.toLowerCase(),out:ReviewMatch[]=[];for(const rule of TAXONOMY){let severity=0;for(const p of rule.phrases){if(text.includes(p.text))severity=Math.max(severity,p.severity)}if(severity)out.push({reviewId:review.id,issueKey:rule.key,severity})}return out}
 function current(q:Quote,ref:number){if(!q.quotedDate)return false;const age=(ref-date(q.quotedDate))/DAY;return age>=0&&age<=180}
 function choose(key:string,quotes:Quote[],ref:number,selected?:Record<string,string>){const all=quotes.filter(q=>q.issueKey===key&&Number.isFinite(q.estimatedCost)&&q.estimatedCost>0);if(selected&&selected[key])return all.find(q=>q.id===selected[key])||null;const live=all.filter(q=>current(q,ref)).sort((a,b)=>a.estimatedCost-b.estimatedCost||a.id.localeCompare(b.id));return live[0]||all.sort((a,b)=>a.id.localeCompare(b.id))[0]||null}
 function band(v:number):ConfidenceBand{return v>=75?"High":v>=50?"Medium":"Low"}
