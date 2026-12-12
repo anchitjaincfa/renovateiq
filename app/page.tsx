@@ -295,7 +295,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">{propertyName === sampleProperty.name ? "Synthetic demo property" : "Browser workspace"}</span>
             <h1>{propertyName}</h1>
-            <small>{sampleProperty.location} · {sampleProperty.roomCount} rooms</small>
+            <small>{propertyName === sampleProperty.name ? `${sampleProperty.location} · ${sampleProperty.roomCount} rooms` : `${sampleProperty.roomCount} rooms · imported workspace`}</small>
           </div>
           <div className="actions">
             <button className="secondary" type="button" onClick={() => window.print()}>Print plan</button>
@@ -315,9 +315,9 @@ export default function Home() {
         {topIssue ? (
           <section className="hero">
             <div>
-              <span className="eyebrow">Top funded capital signal</span>
+              <span className="eyebrow">{topIssue.funded ? "Top funded capital signal" : "Top capital signal"}</span>
               <h2>{topIssue.label} leads the guest-impact ranking.</h2>
-              <p>{topIssue.rationale}</p>
+              <p>{topIssue.rationale.join(" ")}</p>
               <dl>
                 <div><dt>Current quote</dt><dd>{topIssue.selectedQuote ? currency.format(topIssue.selectedQuote.estimatedCost) : "Quote needed"}</dd></div>
                 <div><dt>Guest reviews</dt><dd>{topIssue.reviewCount}</dd></div>
@@ -449,7 +449,7 @@ export default function Home() {
             <button className="close" type="button" aria-label="Close evidence" autoFocus onClick={() => setSelected(null)}>×</button>
             <span className={`badge ${actionClass(actionLabel(selected.action))}`}>{actionLabel(selected.action)}</span>
             <h2 id="evidence-title">{selected.label}</h2>
-            <p>{selected.rationale}</p>
+            <p>{selected.rationale.join(" ")}</p>
             <div className="drawer-metrics">
               <div><span>Priority</span><strong>{selected.priorityScore}</strong></div>
               <div><span>Reviews</span><strong>{selected.reviewCount}</strong></div>
@@ -458,7 +458,7 @@ export default function Home() {
             </div>
             <h3>Representative evidence</h3>
             {selectedReviews.length ? selectedReviews.map((review) => (
-              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
+              <blockquote key={review.id}><p>&quot;{review.text}&quot;</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
             )) : <p className="empty">No review excerpt is available for this signal.</p>}
             <div className="quote-box"><span>Active contractor quote</span><strong>{selected.selectedQuote ? currency.format(selected.selectedQuote.estimatedCost) : "No quote attached"}</strong></div>
           </section>
