@@ -229,7 +229,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">{propertyName === sampleProperty.name ? "Synthetic demo property" : "Browser workspace"}</span>
             <h1>{propertyName}</h1>
-            <small>{sampleProperty.location} · {sampleProperty.roomCount} rooms</small>
+            <small>{sampleProperty.location} Â· {sampleProperty.roomCount} rooms</small>
           </div>
           <div className="actions">
             <button className="secondary" type="button" onClick={() => window.print()}>Print plan</button>
@@ -351,7 +351,7 @@ export default function Home() {
       {selected ? (
         <div className="backdrop" onMouseDown={(event) => event.currentTarget === event.target && setSelected(null)}>
           <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="evidence-title">
-            <button className="close" type="button" aria-label="Close evidence" autoFocus onClick={() => setSelected(null)}>×</button>
+            <button className="close" type="button" aria-label="Close evidence" autoFocus onClick={() => setSelected(null)}>Ã—</button>
             <span className={`badge ${actionClass(actionLabel(selected.action))}`}>{actionLabel(selected.action)}</span>
             <h2 id="evidence-title">{selected.label}</h2>
             <p>{selected.rationale}</p>
@@ -363,7 +363,7 @@ export default function Home() {
             </div>
             <h3>Representative evidence</h3>
             {selectedReviews.length ? selectedReviews.map((review) => (
-              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
+              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} Â· {review.date}</cite></blockquote>
             )) : <p className="empty">No review excerpt is available for this signal.</p>}
             <div className="quote-box"><span>Active contractor quote</span><strong>{selected.selectedQuote ? currency.format(selected.selectedQuote.estimatedCost) : "No quote attached"}</strong></div>
           </section>
@@ -373,7 +373,7 @@ export default function Home() {
       {importOpen ? (
         <div className="backdrop centered" onMouseDown={(event) => event.currentTarget === event.target && setImportOpen(false)}>
           <section className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
-            <button className="close" type="button" aria-label="Close import" autoFocus onClick={() => setImportOpen(false)}>×</button>
+            <button className="close" type="button" aria-label="Close import" autoFocus onClick={() => setImportOpen(false)}>Ã—</button>
             <span className="eyebrow">Browser-only CSV import</span>
             <h2 id="import-title">Analyze your property</h2>
             <p>Files are parsed locally. Valid rows are analyzed even when other rows are skipped.</p>
