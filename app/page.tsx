@@ -240,7 +240,7 @@ export default function Home() {
 
         <section className="demo-banner" aria-label="Privacy and sample data notice">
           <b>&</b>
-          <p><strong>{propertyName === sampleProperty.name ? "Synthetic demonstration" : "Local analysis"}</strong>
+          <p><strong>{propertyName === sampleProperty.name ? "Synthetic sample data" : "Local analysis"}</strong>
           {propertyName === sampleProperty.name
             ? "All reviews and contractor quotes are fictional."
             : "Your files were parsed and analyzed without being uploaded."}</p>
@@ -285,6 +285,7 @@ export default function Home() {
                   data-testid="recommendation-card"
                   key={issue.key}
                   type="button"
+                  aria-label={`View evidence for ${issue.label}`}
                   onClick={() => setSelected(issue)}
                 >
                   <span className="rank">{issue.lane === "safety" ? "!" : index}</span>
@@ -303,7 +304,7 @@ export default function Home() {
               <div><span className="eyebrow">Scenario</span><h2>Working budget</h2></div><b className="live">Live</b>
             </div>
             <label htmlFor="budget"><span>Available capital</span><strong>{currency.format(budget)}</strong></label>
-            <input id="budget" type="range" min="15000" max="125000" step="5000" value={budget}
+            <input id="budget" aria-label="Renovation budget" type="range" min="15000" max="125000" step="5000" value={budget}
               onChange={(event: ChangeEvent<HTMLInputElement>) => setBudget(Number(event.target.value))} />
             <div className="range"><span>$15k</span><span>$125k</span></div>
             <div className="allocation">
