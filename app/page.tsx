@@ -41,6 +41,22 @@ function parseMoney(value: string) {
   return Number(value.replace(/[$,\s]/g, ""));
 }
 
+function isIsoDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_ROWS = 5000;
+type RejectedRow = { file: "reviews" | "quotes"; row: number; reason: string };
+
 function parseCsv<T extends Record<string, string>>(file: File) {
   return new Promise<Papa.ParseResult<T>>((resolve, reject) => {
     Papa.parse<T>(file, {
@@ -62,6 +78,7 @@ export default function Home() {
   const [quoteFile, setQuoteFile] = useState<File | null>(null);
   const [importStatus, setImportStatus] = useState("");
   const [importError, setImportError] = useState("");
+  const [rejectedRows, setRejectedRows] = useState<RejectedRow[]>([]);
   const [propertyName, setPropertyName] = useState<string>(sampleProperty.name);
 
   const analysis = useMemo(
@@ -75,11 +92,10 @@ export default function Home() {
     [budget, quotes, reviews],
   );
 
-  const visibleIssues = analysis.issues
-    .filter((issue) => issue.lane !== "operational")
-    .slice(0, 6);
-  const capitalIssues = visibleIssues.filter((issue) => issue.lane === "capex");
-  const topIssue = capitalIssues[0] ?? visibleIssues[0];
+  const visibleIssues = analysis.issues.filter((issue) => issue.lane !== "operational");
+  const operationalIssues = analysis.issues.filter((issue) => issue.lane === "operational");
+  const capitalIssues = analysis.issues.filter((issue) => issue.lane === "capex");
+  const topIssue = capitalIssues.find((issue) => issue.funded) ?? capitalIssues[0] ?? visibleIssues[0];
   const selectedReviews = selected
     ? reviews.filter((review) => selected.reviewIds.includes(review.id)).slice(0, 4)
     : [];
@@ -99,7 +115,7 @@ export default function Home() {
   function exportPlan() {
     const rows = [
       ["issue_key", "project", "action", "priority_score", "review_count", "cost", "funded"],
-      ...visibleIssues.map((issue) => [
+      ...analysis.issues.map((issue) => [
         issue.key,
         issue.label,
         actionLabel(issue.action),
@@ -123,24 +139,48 @@ export default function Home() {
   async function importData() {
     setImportError("");
     setImportStatus("");
+    setRejectedRows([]);
+
     if (!reviewFile) {
       setImportError("Choose a guest review CSV first.");
+      return;
+    }
+    if (reviewFile.size > MAX_FILE_SIZE || (quoteFile && quoteFile.size > MAX_FILE_SIZE)) {
+      setImportError("Each CSV must be 5 MB or smaller. Your existing workspace was not changed.");
       return;
     }
 
     try {
       const parsedReviews = await parseCsv<Record<string, string>>(reviewFile);
-      const invalid: number[] = [];
+      if (parsedReviews.data.length > MAX_ROWS) {
+        setImportError("Review CSVs may contain at most 5,000 data rows. Your existing workspace was not changed.");
+        return;
+      }
+
+      const rejected: RejectedRow[] = [];
       const nextReviews: Review[] = parsedReviews.data.flatMap((row, index): Review[] => {
-        const id = row.review_id?.trim();
-        const date = row.review_date?.trim();
-        const text = row.review_text?.trim();
-        const rating = Number(row.rating);
-        const ratingScale = row.rating_scale ? Number(row.rating_scale) : 5;
-        if (!id || !date || !text || !Number.isFinite(rating) || ![5, 10].includes(ratingScale)) {
-          invalid.push(index + 2);
+        const rowNumber = index + 2;
+        const id = row.review_id?.trim() ?? "";
+        const date = row.review_date?.trim() ?? "";
+        const text = row.review_text?.trim() ?? "";
+        const rawRating = row.rating?.trim() ?? "";
+        const rawScale = row.rating_scale?.trim() ?? "";
+        const rating = rawRating === "" ? Number.NaN : Number(rawRating);
+        const ratingScale = rawScale === "" ? 5 : Number(rawScale);
+
+        let reason = "";
+        if (!id) reason = "review_id is required";
+        else if (!isIsoDate(date)) reason = "review_date must be a real YYYY-MM-DD date";
+        else if (!text) reason = "review_text is required";
+        else if (!rawRating || !Number.isFinite(rating)) reason = "rating must be numeric";
+        else if (![5, 10].includes(ratingScale)) reason = "rating_scale must be 5 or 10";
+        else if (rating <= 0 || rating > ratingScale) reason = `rating must be greater than 0 and at most ${ratingScale}`;
+
+        if (reason) {
+          rejected.push({ file: "reviews", row: rowNumber, reason });
           return [];
         }
+
         return [{
           id,
           date,
@@ -154,41 +194,67 @@ export default function Home() {
       });
 
       if (!nextReviews.length) {
-        setImportError("No valid review rows were found. Required headers: review_id, review_date, rating, review_text.");
+        setRejectedRows(rejected);
+        setImportError("No valid review rows were found. Your existing workspace was not changed.");
         return;
       }
 
       let nextQuotes: Quote[] = [];
-      let invalidQuotes = 0;
       if (quoteFile) {
         const parsedQuotes = await parseCsv<Record<string, string>>(quoteFile);
-        nextQuotes = parsedQuotes.data.flatMap((row) => {
-          const estimatedCost = parseMoney(row.estimated_cost ?? "");
-          if (!row.quote_id?.trim() || !row.issue_key?.trim() || !row.project_name?.trim() || !(estimatedCost > 0)) {
-            invalidQuotes += 1;
+        if (parsedQuotes.data.length > MAX_ROWS) {
+          setImportError("Quote CSVs may contain at most 5,000 data rows. Your existing workspace was not changed.");
+          return;
+        }
+
+        nextQuotes = parsedQuotes.data.flatMap((row, index): Quote[] => {
+          const rowNumber = index + 2;
+          const id = row.quote_id?.trim() ?? "";
+          const issueKey = row.issue_key?.trim() ?? "";
+          const projectName = row.project_name?.trim() ?? "";
+          const quotedDate = row.quoted_date?.trim() || undefined;
+          const estimatedCost = parseMoney(row.estimated_cost?.trim() ?? "");
+
+          let reason = "";
+          if (!id) reason = "quote_id is required";
+          else if (!issueKey) reason = "issue_key is required";
+          else if (!projectName) reason = "project_name is required";
+          else if (!Number.isFinite(estimatedCost) || estimatedCost <= 0) reason = "estimated_cost must be greater than 0";
+          else if (quotedDate && !isIsoDate(quotedDate)) reason = "quoted_date must be a real YYYY-MM-DD date";
+
+          if (reason) {
+            rejected.push({ file: "quotes", row: rowNumber, reason });
             return [];
           }
+
           return [{
-            id: row.quote_id.trim(),
-            issueKey: row.issue_key.trim(),
-            projectName: row.project_name.trim(),
+            id,
+            issueKey,
+            projectName,
             estimatedCost,
-            quotedDate: row.quoted_date?.trim() || undefined,
+            quotedDate,
             vendor: row.vendor?.trim() || undefined,
             notes: row.notes?.trim() || undefined,
           }];
         });
       }
 
+      analyzeRenovations({
+        reviews: nextReviews,
+        quotes: nextQuotes,
+        roomCount: sampleProperty.roomCount,
+        budget,
+      });
+
       setReviews(nextReviews);
       setQuotes(nextQuotes);
+      setRejectedRows(rejected);
       setPropertyName(reviewFile.name.replace(/\.csv$/i, ""));
       setImportStatus(
-        `Analyzed ${nextReviews.length} reviews and ${nextQuotes.length} quotes in this browser. ${invalid.length + invalidQuotes} invalid rows were skipped.`,
+        `Imported ${nextReviews.length} reviews and ${nextQuotes.length} quotes locally. ${rejected.length} rejected rows are listed below.`,
       );
-      setTimeout(() => setImportOpen(false), 900);
     } catch {
-      setImportError("The CSV could not be read. Check that it is a UTF-8 comma-separated file.");
+      setImportError("The files could not be safely analyzed. Check the CSV format and rejected rows; your existing workspace was not changed.");
     }
   }
 
@@ -229,7 +295,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">{propertyName === sampleProperty.name ? "Synthetic demo property" : "Browser workspace"}</span>
             <h1>{propertyName}</h1>
-            <small>{sampleProperty.location} Â· {sampleProperty.roomCount} rooms</small>
+            <small>{sampleProperty.location} · {sampleProperty.roomCount} rooms</small>
           </div>
           <div className="actions">
             <button className="secondary" type="button" onClick={() => window.print()}>Print plan</button>
@@ -239,7 +305,7 @@ export default function Home() {
         </header>
 
         <section className="demo-banner" aria-label="Privacy and sample data notice">
-          <b>&</b>
+          <b aria-hidden="true">i</b>
           <p><strong>{propertyName === sampleProperty.name ? "Synthetic sample data" : "Local analysis"}</strong>
           {propertyName === sampleProperty.name
             ? "All reviews and contractor quotes are fictional."
@@ -249,8 +315,8 @@ export default function Home() {
         {topIssue ? (
           <section className="hero">
             <div>
-              <span className="eyebrow">Best use of the current budget</span>
-              <h2>{topIssue.label} should lead the plan.</h2>
+              <span className="eyebrow">Top funded capital signal</span>
+              <h2>{topIssue.label} leads the guest-impact ranking.</h2>
               <p>{topIssue.rationale}</p>
               <dl>
                 <div><dt>Current quote</dt><dd>{topIssue.selectedQuote ? currency.format(topIssue.selectedQuote.estimatedCost) : "Quote needed"}</dd></div>
@@ -293,7 +359,7 @@ export default function Home() {
                   <span className="impact"><small>Impact</small><i><b style={{ width: `${issue.priorityScore}%` }} /></i><strong>{Math.round(issue.priorityScore)}</strong></span>
                   <span className="quote"><small>Quote</small><strong>{issue.selectedQuote ? currency.format(issue.selectedQuote.estimatedCost) : "Needed"}</strong></span>
                   <span className={`badge ${actionClass(actionLabel(issue.action))}`}>{actionLabel(issue.action)}</span>
-                  <span aria-hidden="true">:</span>
+                  <span aria-hidden="true">&gt;</span>
                 </button>
               ))}
             </div>
@@ -323,6 +389,34 @@ export default function Home() {
           </aside>
         </section>
 
+        {operationalIssues.length ? (
+          <section className="panel operational-panel" aria-labelledby="operational-title">
+            <div className="section-head">
+              <div><span className="eyebrow">Separate operational lane</span><h2 id="operational-title">Operational follow-up</h2></div>
+              <small>Never included in renovation funding</small>
+            </div>
+            <div className="issue-list">
+              {operationalIssues.map((issue) => (
+                <button
+                  className="issue-row operational-row"
+                  data-testid="recommendation-card"
+                  key={issue.key}
+                  type="button"
+                  aria-label={`View evidence for ${issue.label}`}
+                  onClick={() => setSelected(issue)}
+                >
+                  <span className="rank">O</span>
+                  <span className="issue-name"><strong>{issue.label}</strong><small>{issue.reviewCount} supporting reviews</small></span>
+                  <span className="impact"><small>Impact</small><i><b style={{ width: `${issue.priorityScore}%` }} /></i><strong>{Math.round(issue.priorityScore)}</strong></span>
+                  <span className="quote"><small>Funding</small><strong>Excluded</strong></span>
+                  <span className={`badge ${actionClass(actionLabel(issue.action))}`}>{actionLabel(issue.action)}</span>
+                  <span aria-hidden="true">&gt;</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <section className="lower-grid" id="insights">
           <article className="panel">
             <div className="section-head"><div><span className="eyebrow">Guest signal</span><h2>Impact composition</h2></div></div>
@@ -339,8 +433,8 @@ export default function Home() {
           <article className="panel health">
             <div className="section-head"><div><span className="eyebrow">Data health</span><h2>Transparent inputs</h2></div><strong>{analysis.rejectedQuoteIds.length ? "Check" : "Good"}</strong></div>
             <ul>
-              <li><b>^S</b><span><strong>Deterministic analysis</strong><small>No model or API decides the ranking</small></span></li>
-              <li><b>^S</b><span><strong>Review evidence retained</strong><small>Every score traces to source text</small></span></li>
+              <li><b>OK</b><span><strong>Deterministic analysis</strong><small>No model or API decides the ranking</small></span></li>
+              <li><b>OK</b><span><strong>Review evidence retained</strong><small>Every score traces to source text</small></span></li>
               <li><b className="attention">!</b><span><strong>{capitalIssues.filter((issue) => !issue.selectedQuote).length} quote gaps</strong><small>Unquoted work is never auto-funded</small></span></li>
             </ul>
           </article>
@@ -352,7 +446,7 @@ export default function Home() {
       {selected ? (
         <div className="backdrop" onMouseDown={(event) => event.currentTarget === event.target && setSelected(null)}>
           <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="evidence-title">
-            <button className="close" type="button" aria-label="Close evidence" autoFocus onClick={() => setSelected(null)}>Ã—</button>
+            <button className="close" type="button" aria-label="Close evidence" autoFocus onClick={() => setSelected(null)}>×</button>
             <span className={`badge ${actionClass(actionLabel(selected.action))}`}>{actionLabel(selected.action)}</span>
             <h2 id="evidence-title">{selected.label}</h2>
             <p>{selected.rationale}</p>
@@ -364,7 +458,7 @@ export default function Home() {
             </div>
             <h3>Representative evidence</h3>
             {selectedReviews.length ? selectedReviews.map((review) => (
-              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} Â· {review.date}</cite></blockquote>
+              <blockquote key={review.id}><p>^\\{review.text}^]</p><cite>{review.source ?? "Unknown source"} · {review.date}</cite></blockquote>
             )) : <p className="empty">No review excerpt is available for this signal.</p>}
             <div className="quote-box"><span>Active contractor quote</span><strong>{selected.selectedQuote ? currency.format(selected.selectedQuote.estimatedCost) : "No quote attached"}</strong></div>
           </section>
@@ -374,10 +468,10 @@ export default function Home() {
       {importOpen ? (
         <div className="backdrop centered" onMouseDown={(event) => event.currentTarget === event.target && setImportOpen(false)}>
           <section className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
-            <button className="close" type="button" aria-label="Close import" autoFocus onClick={() => setImportOpen(false)}>Ã—</button>
+            <button className="close" type="button" aria-label="Close import" autoFocus onClick={() => setImportOpen(false)}>×</button>
             <span className="eyebrow">Browser-only CSV import</span>
             <h2 id="import-title">Analyze your property</h2>
-            <p>Files are parsed locally. Valid rows are analyzed even when other rows are skipped.</p>
+            <p>Files are parsed locally. Each file is limited to 5 MB and 5,000 rows. Invalid rows never reach the analysis engine.</p>
             <label className="file">
               <strong>Guest reviews CSV</strong><small>Required: review_id, review_date, rating, review_text</small>
               <input type="file" accept=".csv,text/csv" onChange={(event) => setReviewFile(event.target.files?.[0] ?? null)} />
@@ -390,6 +484,19 @@ export default function Home() {
             </label>
             {importError ? <p className="error" role="alert">{importError}</p> : null}
             {importStatus ? <p className="success" role="status">{importStatus}</p> : null}
+            {rejectedRows.length ? (
+              <div className="rejected" aria-label="Rejected CSV rows">
+                <strong>Rejected rows ({rejectedRows.length})</strong>
+                <ul>
+                  {rejectedRows.slice(0, 20).map((item) => (
+                    <li key={`${item.file}-${item.row}-${item.reason}`}>
+                      <b>{item.file} row {item.row}</b>: {item.reason}
+                    </li>
+                  ))}
+                </ul>
+                {rejectedRows.length > 20 ? <small>Showing the first 20 rejected rows.</small> : null}
+              </div>
+            ) : null}
             <div className="modal-actions">
               <button className="secondary" type="button" onClick={() => setImportOpen(false)}>Cancel</button>
               <button className="primary" type="button" onClick={importData}>Analyze files</button>
