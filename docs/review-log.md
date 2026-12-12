@@ -21,3 +21,9 @@ Blocking findings: define exact deterministic scoring; resolve the confidence-sc
 Reviewer: Claude Code 2.1.346. Verdict: Request changes.
 
 B1 and B3 were accepted. Remaining gaps were mutually exclusive action tiers, stale-quote handling, operational actions, thin-evidence cap, exact weighted-share denominator, per-review severity aggregation, source fallback, rounding, and unique issue keys. Each was resolved in the scoring contract before a second re-review.
+
+## Gate 2 - Functional MVP review - 2026-12-11
+
+Reviewer: Claude Code 2.1.346. Verdict: Request changes.
+
+The implementation review required browser coverage of the real CSV import and analysis flow, including in-memory review and quote uploads, actionable invalid-row behavior, console-error monitoring, and proof that import/analysis makes no POST or cross-origin request. It also required dynamic recommendation-count assertions, a nonempty golden-fixture CI tripwire, and README stack claims aligned with the implementation. These changes were applied on the milestone branch before re-review.
