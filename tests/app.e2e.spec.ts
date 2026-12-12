@@ -114,7 +114,7 @@ test("mixed valid and invalid review rows import safely with visible row reasons
     'MIX-2,2026-02-30,2,5,"There was no hot water.",TripAdvisor',
     'MIX-3,2026-11-15,6,5,"The water was cold.",Booking',
     'MIX-4,2026-10-10,2,5,"The shower went cold.",Google',
-  ].join("\\n");
+  ].join("\n");
 
   await page.getByLabel(/guest reviews csv/i).setInputFiles({
     name: "mixed-import.csv",
