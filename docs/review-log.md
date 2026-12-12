@@ -15,3 +15,9 @@ The product uses Review manually instead of automatically forcing Fix first. A s
 Reviewer: Claude Code 2.1.346. Verdict: Request changes.
 
 Blocking findings: define exact deterministic scoring; resolve the confidence-scale mismatch; specify category lanes and safety terms; define tier, budget, dedup, input, and tie-break rules; plant a safety fixture; and document the safety amendment. These changes were applied before implementation.
+
+## Gate 1.1 - Planning re-review - 2026-12-11
+
+Reviewer: Claude Code 2.1.346. Verdict: Request changes.
+
+B1 and B3 were accepted. Remaining gaps were mutually exclusive action tiers, stale-quote handling, operational actions, thin-evidence cap, exact weighted-share denominator, per-review severity aggregation, source fallback, rounding, and unique issue keys. Each was resolved in the scoring contract before a second re-review.
