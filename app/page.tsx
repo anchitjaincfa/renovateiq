@@ -131,7 +131,7 @@ export default function Home() {
     try {
       const parsedReviews = await parseCsv<Record<string, string>>(reviewFile);
       const invalid: number[] = [];
-      const nextReviews = parsedReviews.data.flatMap((row, index) => {
+      const nextReviews: Review[] = parsedReviews.data.flatMap((row, index): Review[] => {
         const id = row.review_id?.trim();
         const date = row.review_date?.trim();
         const text = row.review_text?.trim();
@@ -146,7 +146,7 @@ export default function Home() {
           date,
           text,
           rating,
-          ratingScale,
+          ratingScale: ratingScale as 5 | 10,
           source: row.source?.trim() || "unknown",
           roomType: row.room_type?.trim() || undefined,
           stayType: row.stay_type?.trim() || undefined,
