@@ -39,7 +39,7 @@ Vercel deploys Git commits. Claude reviews every remote diff before merge. Priva
 ## Milestones
 
 1. Product and architecture specification.
-2. Deterministic taxonomy, scoring engine, committed fixtures, and golden tests.
+2. Deterministic taxonomy, scoring engine, committed fixtures, golden tests, and the initial .github/workflows quality gate.
 3. Application shell and engine-backed dashboard.
 4. CSV import validation and analysis workflow.
 5. Budget planner, evidence, print, and export.
