@@ -92,6 +92,7 @@ test("valid review and quote CSVs are analyzed without leaving the browser", asy
   await page.getByRole("button", { name: /analyze files/i }).click();
 
   await expect(page.getByRole("status")).toContainText("Imported 4 reviews and 1 quotes locally");
+  await page.getByRole("button", { name: /close import/i }).click();
   await expect(page.getByRole("dialog", { name: /analyze your property/i })).toBeHidden();
   await expect(page.getByRole("heading", { name: "valid-import" })).toBeVisible();
   await expect(page.getByText(/your files were parsed and analyzed without being uploaded/i)).toBeVisible();
@@ -120,7 +121,7 @@ test("invalid date and rating rows show an actionable error without losing the a
   await page.getByRole("button", { name: /analyze files/i }).click();
 
   await expect(page.locator("p.error")).toContainText(
-    "No valid review rows were found. Your existing workspace was left unchanged.",
+    "No valid review rows were found. Your existing workspace was not changed.",
   );
   await expect(page.getByRole("dialog", { name: /analyze your property/i })).toBeVisible();
   await page.keyboard.press("Escape");
