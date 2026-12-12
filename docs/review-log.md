@@ -1,17 +1,17 @@
 # Independent Review Log
 
-## Gate 0 - Concept review
+## Gate 0 - Concept review - 2026-12-11
 
-Reviewer: Claude Code 2.1.346
-Verdict: Conditional GO
+Reviewer: Claude Code 2.1.346. Verdict: Conditional GO.
 
-Required conditions incorporated:
+Original conditions: replace booking impact with rating drag; use a deterministic browser engine with golden CI tests; let safety terms override outlier suppression and force Fix first; split capital from operational complaints; accept structured quote form/CSV only; bundle a synthetic demo dataset.
 
-1. Replace unverifiable booking-impact claims with rating drag.
-2. Use a deterministic browser engine with golden CI tests.
-3. Let safety terms override outlier suppression.
-4. Split capital projects from operational complaints.
-5. Accept structured quote CSV/form data only.
-6. Bundle a synthetic demo dataset.
+### Safety action amendment
 
-Additional decisions: normalize rating scales; count distinct reviews, not repeated mentions; require recurrence for high confidence; show low-confidence issues rather than deleting them; and treat Get quote as an action, not a severity tier.
+The product uses Review manually instead of automatically forcing Fix first. A single safety allegation must bypass suppression and be pinned above all ranked work, but software should not validate the allegation, prescribe construction, or allocate capital automatically. It can never fall to Can wait. This is a deliberate safety correction, not a weakened signal.
+
+## Gate 1 - Planning foundation - 2026-12-11
+
+Reviewer: Claude Code 2.1.346. Verdict: Request changes.
+
+Blocking findings: define exact deterministic scoring; resolve the confidence-scale mismatch; specify category lanes and safety terms; define tier, budget, dedup, input, and tie-break rules; plant a safety fixture; and document the safety amendment. These changes were applied before implementation.
