@@ -19,8 +19,8 @@ The product and scoring contract is in docs/product-spec.md. Architecture and de
 ## Stack
 
 - Next.js, React, and TypeScript
-- Papa Parse and Zod for browser-side CSV validation
-- Recharts for accessible decision-support visuals
+- Papa Parse for browser-side CSV parsing
+- Semantic HTML and custom CSS for responsive decision-support visuals
 - Vitest for deterministic and golden-fixture tests
 - Playwright for browser verification
 - GitHub Actions for remote-only quality checks
