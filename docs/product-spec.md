@@ -10,7 +10,7 @@ Open the synthetic Harborlight Hotel demo, inspect the top recommendation and it
 
 ## MVP scope and non-goals
 
-The MVP provides deterministic browser-only analysis, a fixed taxonomy with negation handling, separate capital and operational lanes, a pinned safety review lane, structured CSV import, an evidence drawer, budget planner, CSV export, print view, and versioned local storage.
+The MVP provides deterministic browser-only analysis, a fixed phrase taxonomy with conservative complaint matching, separate capital and operational lanes, a pinned safety review lane, structured CSV import, an evidence drawer, budget planner, CSV export, print view, and versioned local storage.
 
 It does not provide authentication, billing, OTA scraping, PDF/OCR quote parsing, LLM clustering, ROI predictions, a vendor marketplace, multi-property optimization, or legal/engineering advice.
 
@@ -58,7 +58,7 @@ Limits: 5 MB and 5,000 rows per file. Valid rows continue when other rows fail.
 | food-service | operational | breakfast quality, menu, wait time | never funded |
 | pricing-policy | operational | resort fee, refund, deposit | never funded |
 
-A review can contribute to multiple issues, but each issue counts at most once per review. For category share, a review's weight is split equally across its matched capex issue keys; displayed mention counts remain distinct whole-review counts. Positive and negated mentions do not count as complaints.
+A review can contribute to multiple issues, but each issue counts at most once per review. For category share, a review's weight is split equally across its matched capex issue keys; displayed mention counts remain distinct whole-review counts. Positive-only text does not count because taxonomy phrases are complaint-specific. The MVP intentionally does not infer grammatical negation: an ambiguous sentence that contains a complaint phrase is counted, favoring visible false positives over hidden safety or property reports.
 
 ## Deterministic scoring contract
 
